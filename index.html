@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Коллекция чудес света</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .screen {
+            display: none;
+            width: 100%;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .active {
+            display: block;
+        }
+        
+        h1 {
+            margin-bottom: 10px;
+            font-size: 28px;
+            color: #e94560;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            margin-bottom: 30px;
+            color: #8fbbd9;
+            font-size: 16px;
+        }
+        
+        /* Меню выбора */
+        .wonders-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 30px 0;
+        }
+        
+        .wonder-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 120px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .wonder-card:hover {
+            background: rgba(233, 69, 96, 0.2);
+            transform: translateY(-5px);
+        }
+        
+        .wonder-card.owned::after {
+            content: '✓';
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #4CAF50;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        
+        .wonder-icon {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+        
+        .wonder-name {
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        /* Сцены с фигурами */
+        .scene {
+            width: 280px;
+            height: 280px;
+            margin: 20px auto;
+            perspective: 1000px;
+            cursor: grab;
+        }
+        
+        .scene:active {
+            cursor: grabbing;
+        }
+        
+        .figure-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.1s;
+        }
+        
+        /* Стили для 3D моделей */
+        .wonder-model {
+            position: absolute;
+            transform-style: preserve-3d;
+        }
+        
+        /* Пирамида */
+        .pyramid-model {
+            width: 200px;
+            height: 200px;
+            transform: translateY(30px);
+        }
+        
+        .pyramid-side {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 100px solid transparent;
+            border-right: 100px solid transparent;
+            transform-origin: 50% 0%;
+        }
+        
+        .pyramid-side:nth-child(1) {
+            border-bottom: 180px solid;
+            transform: rotateY(0deg);
+        }
+        
+        .pyramid-side:nth-child(2) {
+            border-bottom: 180px solid;
+            transform: rotateY(90deg);
+        }
+        
+        .pyramid-side:nth-child(3) {
+            border-bottom: 180px solid;
+            transform: rotateY(180deg);
+        }
+        
+        .pyramid-side:nth-child(4) {
+            border-bottom: 180px solid;
+            transform: rotateY(270deg);
+        }
+        
+        /* Висячие сады - многоуровневая структура */
+        .gardens-model {
+            width: 200px;
+            height: 200px;
+        }
+        
+        .garden-level {
+            position: absolute;
+            width: 160px;
+            height: 40px;
+            background: rgba(76, 175, 80, 0.7);
+            border-radius: 10px;
+        }
+        
+        .garden-level:nth-child(1) {
+            transform: translateY(-60px);
+            width: 120px;
+        }
+        
+        .garden-level:nth-child(2) {
+            transform: translateY(-20px);
+            width: 140px;
+        }
+        
+        .garden-level:nth-child(3) {
+            transform: translateY(20px);
+        }
+        
+        .garden-level:nth-child(4) {
+            transform: translateY(60px);
+            width: 180px;
+        }
+        
+        /* Статуя Зевса */
+        .statue-model {
+            width: 120px;
+            height: 200px;
+        }
+        
+        .statue-base {
+            position: absolute;
+            width: 100px;
+            height: 20px;
+            background: rgba(140, 110, 80, 0.8);
+            bottom: 0;
+            left: 10px;
+        }
+        
+        .statue-body {
+            position: absolute;
+            width: 80px;
+            height: 120px;
+            background: rgba(200, 170, 120, 0.8);
+            bottom: 20px;
+            left: 20px;
+        }
+        
+        .statue-head {
+            position: absolute;
+            width: 50px;
+            height: 40px;
+            background: rgba(200, 170, 120, 0.8);
+            bottom: 140px;
+            left: 35px;
+            border-radius: 50% 50% 0 0;
+        }
+        
+        /* Александрийский маяк */
+        .lighthouse-model {
+            width: 120px;
+            height: 220px;
+        }
+        
+        .lighthouse-base {
+            position: absolute;
+            width: 120px;
+            height: 40px;
+            background: rgba(100, 100, 100, 0.8);
+            bottom: 0;
+        }
+        
+        .lighthouse-tower {
+            position: absolute;
+            width: 60px;
+            height: 150px;
+            background: rgba(180, 180, 180, 0.8);
+            bottom: 40px;
+            left: 30px;
+        }
+        
+        .lighthouse-light {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: rgba(255, 255, 200, 0.9);
+            border-radius: 50%;
+            bottom: 190px;
+            left: 45px;
+            box-shadow: 0 0 20px rgba(255, 255, 200, 0.7);
+        }
+        
+        /* Колосс Родосский */
+        .colossus-model {
+            width: 150px;
+            height: 220px;
+        }
+        
+        .colossus-legs {
+            position: absolute;
+            width: 120px;
+            height: 40px;
+            background: rgba(180, 150, 100, 0.8);
+            bottom: 0;
+            left: 15px;
+            border-radius: 20px 20px 0 0;
+        }
+        
+        .colossus-body {
+            position: absolute;
+            width: 100px;
+            height: 120px;
+            background: rgba(200, 170, 120, 0.8);
+            bottom: 40px;
+            left: 25px;
+        }
+        
+        .colossus-arms {
+            position: absolute;
+            width: 150px;
+            height: 20px;
+            background: rgba(200, 170, 120, 0.8);
+            bottom: 120px;
+            left: 0;
+        }
+        
+        .colossus-head {
+            position: absolute;
+            width: 60px;
+            height: 40px;
+            background: rgba(200, 170, 120, 0.8);
+            border-radius: 50%;
+            bottom: 160px;
+            left: 45px;
+        }
+        
+        /* Храм Артемиды */
+        .temple-model {
+            width: 200px;
+            height: 160px;
+        }
+        
+        .temple-base {
+            position: absolute;
+            width: 180px;
+            height: 20px;
+            background: rgba(150, 120, 80, 0.8);
+            bottom: 0;
+            left: 10px;
+        }
+        
+        .temple-pillars {
+            position: absolute;
+            width: 160px;
+            height: 100px;
+            background: rgba(200, 180, 140, 0.7);
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            justify-content: space-around;
+        }
+        
+        .temple-pillar {
+            width: 10px;
+            height: 100px;
+            background: rgba(180, 160, 120, 0.9);
+        }
+        
+        .temple-roof {
+            position: absolute;
+            width: 200px;
+            height: 40px;
+            background: rgba(120, 80, 40, 0.8);
+            bottom: 120px;
+            clip-path: polygon(0% 100%, 5% 0%, 95% 0%, 100% 100%);
+        }
+        
+        /* Граффити цифры */
+        .graffiti {
+            position: absolute;
+            font-size: 24px;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.9);
+            text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
+            font-family: 'Arial Black', sans-serif;
+            z-index: 10;
+            transform-style: preserve-3d;
+        }
+        
+        /* Информация о редкости */
+        .rarity-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        
+        .rarity-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        
+        .rarity-common {
+            background: #4CAF50;
+        }
+        
+        .rarity-rare {
+            background: #2196F3;
+        }
+        
+        .rarity-epic {
+            background: #9C27B0;
+        }
+        
+        .rarity-legendary {
+            background: #FF9800;
+        }
+        
+        .rarity-mythic {
+            background: #F44336;
+        }
+        
+        /* Кнопки управления */
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        
+        button:hover {
+            background: #ff6b81;
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        .back-button {
+            background: #8fbbd9;
+        }
+        
+        .back-button:hover {
+            background: #a8d0e6;
+        }
+        
+        .collect-button {
+            background: #4CAF50;
+        }
+        
+        .collect-button:hover {
+            background: #66BB6A;
+        }
+        
+        /* Экран коллекции */
+        .collection-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .collection-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .collection-preview {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 10px;
+            perspective: 500px;
+        }
+        
+        .collection-model {
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            animation: slowRotate 20s infinite linear;
+        }
+        
+        @keyframes slowRotate {
+            from { transform: rotateY(0); }
+            to { transform: rotateY(360deg); }
+        }
+        
+        .collection-info {
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        .empty-collection {
+            margin: 40px 0;
+            color: #8fbbd9;
+            font-style: italic;
+        }
+        
+        .info {
+            margin-top: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .telegram-logo {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #8fbbd9;
+        }
+        
+        .telegram-logo span {
+            color: #0088cc;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Экран меню -->
+        <div id="menu-screen" class="screen active">
+            <h1>Коллекция чудес света</h1>
+            <p class="subtitle">Собирайте уникальные 3D модели с разной редкостью!</p>
+            
+            <div class="wonders-grid" id="wonders-grid">
+                <!-- Чудеса света будут добавлены через JS -->
+            </div>
+            
+            <div class="controls">
+                <button id="collection-btn">Моя коллекция</button>
+            </div>
+            
+            <div class="info">
+                <p>Каждое чудо света имеет случайные характеристики редкости: цвет фона, цвет модели и цифру граффити.</p>
+            </div>
+            
+            <div class="telegram-logo">
+                Запущено в <span>Telegram</span> Web App
+            </div>
+        </div>
+        
+        <!-- Экран с моделью -->
+        <div id="model-screen" class="screen">
+            <h1 id="model-title">Название чуда</h1>
+            <p class="subtitle" id="model-subtitle">Описание</p>
+            
+            <div class="scene" id="model-scene">
+                <div class="figure-container" id="model-container">
+                    <!-- 3D модель будет добавлена через JS -->
+                </div>
+            </div>
+            
+            <div class="rarity-info" id="rarity-info">
+                <!-- Информация о редкости -->
+            </div>
+            
+            <div class="controls">
+                <button class="back-button">Назад</button>
+                <button class="collect-button" id="collect-btn">Добавить в коллекцию</button>
+            </div>
+        </div>
+        
+        <!-- Экран коллекции -->
+        <div id="collection-screen" class="screen">
+            <h1>Моя коллекция</h1>
+            <p class="subtitle">Собранные чудеса света</p>
+            
+            <div class="collection-grid" id="collection-grid">
+                <!-- Коллекция будет добавлена через JS -->
+            </div>
+            
+            <div class="empty-collection" id="empty-collection" style="display: none;">
+                У вас пока нет собранных чудес света
+            </div>
+            
+            <div class="controls">
+                <button class="back-button">Назад в меню</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+        
+        // Получаем элементы
+        const menuScreen = document.getElementById('menu-screen');
+        const modelScreen = document.getElementById('model-screen');
+        const collectionScreen = document.getElementById('collection-screen');
+        const wondersGrid = document.getElementById('wonders-grid');
+        const collectionGrid = document.getElementById('collection-grid');
+        const emptyCollection = document.getElementById('empty-collection');
+        const collectBtn = document.getElementById('collect-btn');
+        const collectionBtn = document.getElementById('collection-btn');
+        
+        const backButtons = document.querySelectorAll('.back-button');
+        
+        // Данные о чудесах света
+        const wonders = [
+            { id: 'pyramid', name: 'Пирамида Хеопса', icon: '◀▶', description: 'Единственное из 7 чудес, сохранившееся до наших дней' },
+            { id: 'gardens', name: 'Висячие сады', icon: '🌿', description: 'Легендарные сады Семирамиды в Вавилоне' },
+            { id: 'statue', name: 'Статуя Зевса', icon: '⚡', description: 'Гигантская статуя в Олимпии' },
+            { id: 'lighthouse', name: 'Александрийский маяк', icon: '💡', description: 'Один из самых высоких сооружений древнего мира' },
+            { id: 'colossus', name: 'Колосс Родосский', icon: '🗽', description: 'Гигантская статуя бога Гелиоса' },
+            { id: 'temple', name: 'Храм Артемиды', icon: '🏛️', description: 'Величественный храм в Эфесе' }
+        ];
+        
+        // Система редкости
+        const rarityLevels = [
+            { name: 'Обычный', class: 'rarity-common', probability: 0.5 },
+            { name: 'Редкий', class: 'rarity-rare', probability: 0.3 },
+            { name: 'Эпический', class: 'rarity-epic', probability: 0.15 },
+            { name: 'Легендарный', class: 'rarity-legendary', probability: 0.04 },
+            { name: 'Мифический', class: 'rarity-mythic', probability: 0.01 }
+        ];
+        
+        // Текущее выбранное чудо
+        let currentWonder = null;
+        let currentRarity = null;
+        let currentColor = null;
+        let currentBgColor = null;
+        let currentNumber = null;
+        
+        // Коллекция пользователя (загружается из хранилища)
+        let userCollection = [];
+        
+        // Загрузка коллекции из localStorage
+        function loadCollection() {
+            const saved = localStorage.getItem('wondersCollection');
+            if (saved) {
+                userCollection = JSON.parse(saved);
+            }
+            updateMenu();
+            updateCollectionScreen();
+        }
+        
+        // Сохранение коллекции в localStorage
+        function saveCollection() {
+            localStorage.setItem('wondersCollection', JSON.stringify(userCollection));
+            updateMenu();
+            updateCollectionScreen();
+        }
+        
+        // Генерация случайной редкости с учетом вероятностей
+        function generateRarity() {
+            const rand = Math.random();
+            let cumulative = 0;
+            
+            for (const level of rarityLevels) {
+                cumulative += level.probability;
+                if (rand <= cumulative) {
+                    return level;
+                }
+            }
+            
+            return rarityLevels[0]; // fallback
+        }
+        
+        // Генерация цвета на основе редкости
+        function generateColor(rarity) {
+            const hue = Math.floor(Math.random() * 360);
+            let saturation, lightness;
+            
+            switch(rarity.name) {
+                case 'Обычный':
+                    saturation = 40 + Math.random() * 30;
+                    lightness = 50 + Math.random() * 30;
+                    break;
+                case 'Редкий':
+                    saturation = 50 + Math.random() * 30;
+                    lightness = 40 + Math.random() * 30;
+                    break;
+                case 'Эпический':
+                    saturation = 60 + Math.random() * 30;
+                    lightness = 30 + Math.random() * 30;
+                    break;
+                case 'Легендарный':
+                    saturation = 70 + Math.random() * 20;
+                    lightness = 20 + Math.random() * 30;
+                    break;
+                case 'Мифический':
+                    saturation = 80 + Math.random() * 15;
+                    lightness = 10 + Math.random() * 20;
+                    break;
+                default:
+                    saturation = 50;
+                    lightness = 50;
+            }
+            
+            return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+        }
+        
+        // Генерация фона на основе редкости
+        function generateBackground(rarity) {
+            const hue = Math.floor(Math.random() * 360);
+            let saturation, lightness;
+            
+            switch(rarity.name) {
+                case 'Обычный':
+                    saturation = 20 + Math.random() * 30;
+                    lightness = 60 + Math.random() * 30;
+                    break;
+                case 'Редкий':
+                    saturation = 30 + Math.random() * 30;
+                    lightness = 50 + Math.random() * 30;
+                    break;
+                case 'Эпический':
+                    saturation = 40 + Math.random() * 30;
+                    lightness = 40 + Math.random() * 30;
+                    break;
+                case 'Легендарный':
+                    saturation = 50 + Math.random() * 30;
+                    lightness = 30 + Math.random() * 30;
+                    break;
+                case 'Мифический':
+                    saturation = 60 + Math.random() * 30;
+                    lightness = 20 + Math.random() * 30;
+                    break;
+                default:
+                    saturation = 30;
+                    lightness = 70;
+            }
+            
+            return `linear-gradient(135deg, hsl(${hue}, ${saturation}%, ${lightness}%), hsl(${hue + 30}, ${saturation}%, ${lightness - 20}%))`;
+        }
+        
+        // Генерация цифры с учетом редкости (чем меньше цифра, тем реже)
+        function generateNumber(rarity) {
+            let max, min;
+            
+            switch(rarity.name) {
+                case 'Обычный':
+                    min = 50;
+                    max = 100;
+                    break;
+                case 'Редкий':
+                    min = 30;
+                    max = 70;
+                    break;
+                case 'Эпический':
+                    min = 15;
+                    max = 50;
+                    break;
+                case 'Легендарный':
+                    min = 5;
+                    max = 30;
+                    break;
+                case 'Мифический':
+                    min = 1;
+                    max = 15;
+                    break;
+                default:
+                    min = 50;
+                    max = 100;
+            }
+            
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+        
+        // Создание 3D модели для чуда
+        function createModel(wonderId, color) {
+            const container = document.createElement('div');
+            container.className = 'wonder-model';
+            
+            switch(wonderId) {
+                case 'pyramid':
+                    container.className += ' pyramid-model';
+                    for (let i = 0; i < 4; i++) {
+                        const side = document.createElement('div');
+                        side.className = 'pyramid-side';
+                        side.style.borderBottomColor = color;
+                        container.appendChild(side);
+                    }
+                    break;
+                    
+                case 'gardens':
+                    container.className += ' gardens-model';
+                    for (let i = 0; i < 4; i++) {
+                        const level = document.createElement('div');
+                        level.className = 'garden-level';
+                        level.style.background = color;
+                        container.appendChild(level);
+                    }
+                    break;
+                    
+                case 'statue':
+                    container.className += ' statue-model';
+                    const base = document.createElement('div');
+                    base.className = 'statue-base';
+                    base.style.background = color;
+                    container.appendChild(base);
+                    
+                    const body = document.createElement('div');
+                    body.className = 'statue-body';
+                    body.style.background = color;
+                    container.appendChild(body);
+                    
+                    const head = document.createElement('div');
+                    head.className = 'statue-head';
+                    head.style.background = color;
+                    container.appendChild(head);
+                    break;
+                    
+                case 'lighthouse':
+                    container.className += ' lighthouse-model';
+                    const lBase = document.createElement('div');
+                    lBase.className = 'lighthouse-base';
+                    lBase.style.background = color;
+                    container.appendChild(lBase);
+                    
+                    const tower = document.createElement('div');
+                    tower.className = 'lighthouse-tower';
+                    tower.style.background = color;
+                    container.appendChild(tower);
+                    
+                    const light = document.createElement('div');
+                    light.className = 'lighthouse-light';
+                    container.appendChild(light);
+                    break;
+                    
+                case 'colossus':
+                    container.className += ' colossus-model';
+                    const cLegs = document.createElement('div');
+                    cLegs.className = 'colossus-legs';
+                    cLegs.style.background = color;
+                    container.appendChild(cLegs);
+                    
+                    const cBody = document.createElement('div');
+                    cBody.className = 'colossus-body';
+                    cBody.style.background = color;
+                    container.appendChild(cBody);
+                    
+                    const cArms = document.createElement('div');
+                    cArms.className = 'colossus-arms';
+                    cArms.style.background = color;
+                    container.appendChild(cArms);
+                    
+                    const cHead = document.createElement('div');
+                    cHead.className = 'colossus-head';
+                    cHead.style.background = color;
+                    container.appendChild(cHead);
+                    break;
+                    
+                case 'temple':
+                    container.className += ' temple-model';
+                    const tBase = document.createElement('div');
+                    tBase.className = 'temple-base';
+                    tBase.style.background = color;
+                    container.appendChild(tBase);
+                    
+                    const pillars = document.createElement('div');
+                    pillars.className = 'temple-pillars';
+                    for (let i = 0; i < 6; i++) {
+                        const pillar = document.createElement('div');
+                        pillar.className = 'temple-pillar';
+                        pillar.style.background = color;
+                        pillars.appendChild(pillar);
+                    }
+                    container.appendChild(pillars);
+                    
+                    const roof = document.createElement('div');
+                    roof.className = 'temple-roof';
+                    roof.style.background = color;
+                    container.appendChild(roof);
+                    break;
+            }
+            
+            return container;
+        }
+        
+        // Добавление граффити цифры на модель
+        function addGraffiti(model, number, rarity) {
+            const graffiti = document.createElement('div');
+            graffiti.className = 'graffiti';
+            graffiti.textContent = number;
+            
+            // Позиционирование в зависимости от типа модели
+            if (model.classList.contains('pyramid-model')) {
+                graffiti.style.top = '30%';
+                graffiti.style.left = '40%';
+            } else if (model.classList.contains('gardens-model')) {
+                graffiti.style.top = '60%';
+                graffiti.style.left = '40%';
+            } else if (model.classList.contains('statue-model')) {
+                graffiti.style.top = '40%';
+                graffiti.style.left = '35%';
+            } else if (model.classList.contains('lighthouse-model')) {
+                graffiti.style.top = '30%';
+                graffiti.style.left = '35%';
+            } else if (model.classList.contains('colossus-model')) {
+                graffiti.style.top = '50%';
+                graffiti.style.left = '40%';
+            } else if (model.classList.contains('temple-model')) {
+                graffiti.style.top = '50%';
+                graffiti.style.left = '40%';
+            }
+            
+            model.appendChild(graffiti);
+        }
+        
+        // Показать экран с моделью
+        function showModelScreen(wonder) {
+            currentWonder = wonder;
+            
+            // Генерация характеристик
+            currentRarity = generateRarity();
+            currentColor = generateColor(currentRarity);
+            currentBgColor = generateBackground(currentRarity);
+            currentNumber = generateNumber(currentRarity);
+            
+            // Обновление интерфейса
+            document.getElementById('model-title').textContent = wonder.name;
+            document.getElementById('model-subtitle').textContent = wonder.description;
+            
+            // Установка фона
+            modelScreen.style.background = currentBgColor;
+            
+            // Создание модели
+            const container = document.getElementById('model-container');
+            container.innerHTML = '';
+            const model = createModel(wonder.id, currentColor);
+            addGraffiti(model, currentNumber, currentRarity);
+            container.appendChild(model);
+            
+            // Информация о редкости
+            const rarityInfo = document.getElementById('rarity-info');
+            rarityInfo.innerHTML = `
+                Редкость: <span class="rarity-badge ${currentRarity.class}">${currentRarity.name}</span><br>
+                Цвет модели: <span style="color:${currentColor}">■</span><br>
+                Цифра граффити: <strong>${currentNumber}</strong> (чем меньше, тем реже)
+            `;
+            
+            // Проверка, есть ли уже в коллекции
+            const alreadyCollected = userCollection.some(item => 
+                item.wonder.id === wonder.id && 
+                item.number === currentNumber
+            );
+            
+            if (alreadyCollected) {
+                collectBtn.textContent = 'Уже в коллекции';
+                collectBtn.disabled = true;
+                collectBtn.style.background = '#888';
+            } else {
+                collectBtn.textContent = 'Добавить в коллекцию';
+                collectBtn.disabled = false;
+                collectBtn.style.background = '';
+            }
+            
+            showScreen(modelScreen);
+            
+            // Инициализация вращения модели
+            initModelRotation();
+        }
+        
+        // Инициализация вращения модели при перетаскивании
+        function initModelRotation() {
+            const scene = document.getElementById('model-scene');
+            const container = document.getElementById('model-container');
+            
+            let isDragging = false;
+            let previousMousePosition = { x: 0, y: 0 };
+            let rotation = { x: 0, y: 0 };
+            
+            scene.addEventListener('mousedown', startDrag);
+            scene.addEventListener('touchstart', startDrag);
+            
+            function startDrag(e) {
+                isDragging = true;
+                previousMousePosition = {
+                    x: e.clientX || e.touches[0].clientX,
+                    y: e.clientY || e.touches[0].clientY
+                };
+                e.preventDefault();
+            }
+            
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('touchmove', drag);
+            
+            function drag(e) {
+                if (!isDragging) return;
+                
+                const currentMousePosition = {
+                    x: e.clientX || e.touches[0].clientX,
+                    y: e.clientY || e.touches[0].clientY
+                };
+                
+                const deltaX = currentMousePosition.x - previousMousePosition.x;
+                const deltaY = currentMousePosition.y - previousMousePosition.y;
+                
+                rotation.y += deltaX * 0.5;
+                rotation.x += deltaY * 0.5;
+                
+                container.style.transform = `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`;
+                
+                previousMousePosition = currentMousePosition;
+                e.preventDefault();
+            }
+            
+            document.addEventListener('mouseup', stopDrag);
+            document.addEventListener('touchend', stopDrag);
+            
+            function stopDrag() {
+                isDragging = false;
+            }
+        }
+        
+        // Добавление в коллекцию
+        function addToCollection() {
+            if (!currentWonder) return;
+            
+            // Проверяем, есть ли уже такая же модель с таким же номером
+            const alreadyExists = userCollection.some(item => 
+                item.wonder.id === currentWonder.id && 
+                item.number === currentNumber
+            );
+            
+            if (!alreadyExists) {
+                userCollection.push({
+                    wonder: currentWonder,
+                    rarity: currentRarity,
+                    color: currentColor,
+                    bgColor: currentBgColor,
+                    number: currentNumber,
+                    collectedAt: new Date().toISOString()
+                });
+                
+                saveCollection();
+                collectBtn.textContent = 'Уже в коллекции';
+                collectBtn.disabled = true;
+                collectBtn.style.background = '#888';
+                
+                // Показываем уведомление
+                if (tg && tg.showPopup) {
+                    tg.showPopup({
+                        title: 'Успех!',
+                        message: `${currentWonder.name} добавлен в вашу коллекцию!`,
+                        buttons: [{ type: 'ok' }]
+                    });
+                } else {
+                    alert(`${currentWonder.name} добавлен в вашу коллекцию!`);
+                }
+            }
+        }
+        
+        // Обновление меню выбора
+        function updateMenu() {
+            wondersGrid.innerHTML = '';
+            
+            wonders.forEach(wonder => {
+                const card = document.createElement('div');
+                card.className = 'wonder-card';
+                
+                // Проверяем, есть ли чудо в коллекции
+                const inCollection = userCollection.some(item => item.wonder.id === wonder.id);
+                if (inCollection) {
+                    card.classList.add('owned');
+                }
+                
+                card.innerHTML = `
+                    <div class="wonder-icon">${wonder.icon}</div>
+                    <div class="wonder-name">${wonder.name}</div>
+                `;
+                
+                card.addEventListener('click', () => {
+                    showModelScreen(wonder);
+                });
+                
+                wondersGrid.appendChild(card);
+            });
+        }
+        
+        // Обновление экрана коллекции
+        function updateCollectionScreen() {
+            collectionGrid.innerHTML = '';
+            
+            if (userCollection.length === 0) {
+                emptyCollection.style.display = 'block';
+            } else {
+                emptyCollection.style.display = 'none';
+                
+                userCollection.forEach((item, index) => {
+                    const collectionItem = document.createElement('div');
+                    collectionItem.className = 'collection-item';
+                    
+                    const preview = document.createElement('div');
+                    preview.className = 'collection-preview';
+                    
+                    const model = document.createElement('div');
+                    model.className = 'collection-model';
+                    
+                    const wonderModel = createModel(item.wonder.id, item.color);
+                    addGraffiti(wonderModel, item.number, item.rarity);
+                    model.appendChild(wonderModel);
+                    
+                    preview.appendChild(model);
+                    
+                    collectionItem.innerHTML = `
+                        <div class="wonder-icon">${item.wonder.icon}</div>
+                        <div class="wonder-name">${item.wonder.name}</div>
+                        <div class="collection-info">
+                            Редкость: <span class="rarity-badge ${item.rarity.class}">${item.rarity.name}</span><br>
+                            Цифра: <strong>${item.number}</strong>
+                        </div>
+                    `;
+                    
+                    collectionItem.prepend(preview);
+                    
+                    collectionItem.addEventListener('click', () => {
+                        currentWonder = item.wonder;
+                        currentRarity = item.rarity;
+                        currentColor = item.color;
+                        currentBgColor = item.bgColor;
+                        currentNumber = item.number;
+                        
+                        document.getElementById('model-title').textContent = item.wonder.name;
+                        document.getElementById('model-subtitle').textContent = item.wonder.description;
+                        
+                        modelScreen.style.background = item.bgColor;
+                        
+                        const container = document.getElementById('model-container');
+                        container.innerHTML = '';
+                        const model = createModel(item.wonder.id, item.color);
+                        addGraffiti(model, item.number, item.rarity);
+                        container.appendChild(model);
+                        
+                        const rarityInfo = document.getElementById('rarity-info');
+                        rarityInfo.innerHTML = `
+                            Редкость: <span class="rarity-badge ${item.rarity.class}">${item.rarity.name}</span><br>
+                            Цвет модели: <span style="color:${item.color}">■</span><br>
+                            Цифра граффити: <strong>${item.number}</strong><br>
+                            Получено: ${new Date(item.collectedAt).toLocaleDateString()}
+                        `;
+                        
+                        collectBtn.textContent = 'Уже в коллекции';
+                        collectBtn.disabled = true;
+                        collectBtn.style.background = '#888';
+                        
+                        showScreen(modelScreen);
+                        initModelRotation();
+                    });
+                    
+                    collectionGrid.appendChild(collectionItem);
+                });
+            }
+        }
+        
+        // Функция для переключения экранов
+        function showScreen(screen) {
+            // Скрываем все экраны
+            menuScreen.classList.remove('active');
+            modelScreen.classList.remove('active');
+            collectionScreen.classList.remove('active');
+            
+            // Показываем нужный экран
+            screen.classList.add('active');
+            
+            // Сбрасываем фон у modelScreen если переходим не на него
+            if (screen !== modelScreen) {
+                modelScreen.style.background = '';
+            }
+        }
+        
+        // Обработчики для кнопок
+        backButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                if (modelScreen.classList.contains('active')) {
+                    showScreen(menuScreen);
+                } else if (collectionScreen.classList.contains('active')) {
+                    showScreen(menuScreen);
+                }
+            });
+        });
+        
+        collectionBtn.addEventListener('click', () => {
+            showScreen(collectionScreen);
+        });
+        
+        collectBtn.addEventListener('click', addToCollection);
+        
+        // Обработка событий от Telegram
+        tg.onEvent('viewportChanged', () => {
+            tg.expand();
+        });
+        
+        // Инициализация приложения
+        loadCollection();
+        updateMenu();
+        
+        // Отправка данных в Telegram при закрытии
+        tg.onEvent('beforeUnload', () => {
+            tg.sendData(JSON.stringify({action: 'close', collection: userCollection.length}));
+        });
+    </script>
+</body>
+</html>
